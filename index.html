@@ -30,7 +30,7 @@ nav .sub{display:none;position:absolute;left:0;top:100%;background:var(--bg);bor
 nav .sub a{text-transform:none;letter-spacing:0;font-weight:400}
 nav>div:hover .sub,nav>div:focus-within .sub{display:block}
 nav a:hover,nav .nb:hover{color:var(--brand)}
-.car{position:relative;height:400px;margin:0 24px;overflow:hidden;border-radius:6px;background:var(--soft)}
+.car{position:relative;height:400px;width:100%;margin:0;overflow:hidden;border-radius:0;background:var(--soft)}
 .sl{position:absolute;inset:0;opacity:0;transition:opacity .6s}.sl.on{opacity:1}
 .sl img{width:100%;height:100%;object-fit:cover}
 .dots{position:absolute;left:18px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;z-index:2}
@@ -123,7 +123,7 @@ footer .soc a{width:44px;height:44px;border-radius:8px;display:grid;place-items:
 .search{order:5;flex-basis:100%;max-width:none}.top .sp{flex:1}
 nav{display:none;flex-direction:column;padding:0 14px 12px}nav.on{display:flex}
 nav .sub{display:block;position:static;border:0;box-shadow:none;padding-left:12px}
-.car{margin:0 12px}.ar.l{left:12px}.ar.r{right:8px}.ar{width:38px;height:38px}.wrap{padding:0 14px}
+.car{margin:0}.ar.l{left:12px}.ar.r{right:8px}.ar{width:38px;height:38px}.wrap{padding:0 14px}
 .modal .grid{grid-template-columns:repeat(2,1fr)}.modal .grid .card:nth-child(3){display:none}
 }
 </style></head><body>
@@ -160,7 +160,7 @@ const WA='541153884311',RECARGO=.15;
 const SUPABASE_URL='https://guabmmyrdilfiercxbvs.supabase.co';
 const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd1YWJtbXlyZGlsZmllcmN4YnZzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNjUyNjksImV4cCI6MjExMTc0MTI2OX0.m2ynfbbAAW3MHv32p4V5X-I-Kgd7bgMEFgHJ78pHKMU';
 /* Banners del carrusel de inicio: poné acá las URLs o rutas de tus imágenes. Si queda vacío, no se muestra el carrusel. */
-const BANNERS=[];
+const BANNERS=['banner1.jpg','banner2.jpg','banner3.jpg'];
 
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:false}});
 const COLS='id,codigo,nombre,descripcion,precio,stock,unidad_venta,categoria_id,es_pack,pack_unidades,precio_unitario_pack,imagenes';
@@ -240,7 +240,7 @@ return `<div class="wrap">${st}<div class="co"><div>${f}</div>${sm}</div></div>`
 /* ===== Carrusel ===== */
 function carHTML0(){if(!BANNERS.length)return '';return `<section class="car" id="c0" aria-roledescription="carrusel">${BANNERS.map((s,i)=>`<div class="sl ${i?'':'on'}"><img src="${esc(s)}" alt="Banner ${i+1}" ${i?'loading="lazy"':''}></div>`).join('')}${BANNERS.length>1?`<div class="dots">${BANNERS.map((_,i)=>`<button data-go="${i}" class="${i?'':'on'}" aria-label="Diapositiva ${i+1}">${i+1}</button>`).join('')}</div><button class="ar l" data-nx="-1" aria-label="Anterior">${ic.l}</button><button class="ar r" data-nx="1" aria-label="Siguiente">${ic.r}</button>`:''}</section>`}
 let ci=0,tm;function showSlide(i){const s=$$('#c0 .sl'),d=$$('#c0 .dots button');if(!s.length)return;ci=(i+s.length)%s.length;s.forEach((e,k)=>e.classList.toggle('on',k==ci));d.forEach((e,k)=>e.classList.toggle('on',k==ci))}
-function initCar(){clearInterval(tm);ci=0;const c=$('#c0');if(!c||BANNERS.length<2||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const go=()=>{tm=setInterval(()=>showSlide(ci+1),4000)};go();c.onmouseenter=()=>clearInterval(tm);c.onmouseleave=()=>{clearInterval(tm);go()}}
+function initCar(){clearInterval(tm);ci=0;const c=$('#c0');if(!c||BANNERS.length<2||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const go=()=>{tm=setInterval(()=>showSlide(ci+1),2000)};go();c.onmouseenter=()=>clearInterval(tm);c.onmouseleave=()=>{clearInterval(tm);go()}}
 
 /* ===== Router ===== */
 let RT=0;
@@ -253,6 +253,12 @@ async function route(){const tk=++RT;let h;try{h=decodeURIComponent((location.ha
  if(tk!==RT)return;
  const isHome=!['tienda','buscar','producto','checkout','contacto'].includes(a);
  $('#app').innerHTML=(isHome?carHTML0():'')+v;
+ /* WhatsApp flotante: en el detalle de producto lleva la consulta ya escrita */
+ {let href='https://wa.me/'+WA;
+  if(a=='producto'){const p=get(b);
+   if(p){const t=`Hola! Quiero consultar por este producto: ${p.n}${p.cod?' (Código: '+p.cod+')':''} - ${M(p.p)}\n${location.href}`;
+    href+='?text='+encodeURIComponent(t)}}
+  $('.wa').href=href}
  if(a=='contacto'){$('#contacto').scrollIntoView();return}
  clearInterval(tm);if($('#c0'))initCar();window.scrollTo(0,0);$('#nav').classList.remove('on');closeMega()}
 
