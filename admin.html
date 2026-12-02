@@ -31,6 +31,7 @@ tr.off td{opacity:.5}tr.sv td input{border-color:var(--ok);background:#eaf5ec}
 .ck{display:flex;align-items:center;gap:8px;margin-top:10px}.ck input{width:auto}
 .ts{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#333;color:#fff;padding:10px 18px;border-radius:8px;z-index:50}
 .ts.e{background:var(--red)}
+.ph{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.sl2{border:1px dashed var(--line);border-radius:8px;min-height:150px;padding:6px;display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;text-align:center;margin:0}.sl2 img{width:100%;height:110px;object-fit:cover;border-radius:6px}.sl2.add{cursor:pointer;font-weight:700;color:var(--b)}.th{width:44px;height:44px;object-fit:cover;border-radius:6px;background:var(--soft)}
 @media(max-width:700px){.g2,.g3{grid-template-columns:1fr}}
 </style></head><body>
 <section class="login hide" id="cfg"><h1>Conectar Supabase</h1><p>Pegá los datos de tu proyecto (Project Settings → API). Usá la clave <b>anon</b>, nunca la service_role.</p>
@@ -40,7 +41,7 @@ tr.off td{opacity:.5}tr.sv td input{border-color:var(--ok);background:#eaf5ec}
 <div id="app" class="hide">
  <header><h2>Productos <small id="tot" style="font-weight:400;color:var(--ink)"></small></h2><button class="btn s o" id="bk">Ajustar precios %</button><button class="btn s" id="na">+ Nuevo producto</button><button class="btn s o" id="out">Salir</button></header>
  <div class="bar"><input id="q" type="search" placeholder="Buscar por nombre o código"><select id="fc"></select><select id="fe"><option value="">Todos</option><option value="a">Activos</option><option value="i">Inactivos</option><option value="s">Sin stock (0)</option></select></div>
- <div class="tw"><table><thead><tr><th><input type="checkbox" id="all" aria-label="Seleccionar página" style="width:auto"></th><th>Código</th><th>Producto</th><th>Precio mayorista</th><th>Stock</th><th>Activo</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+ <div class="tw"><table><thead><tr><th><input type="checkbox" id="all" aria-label="Seleccionar página" style="width:auto"></th><th></th><th>Código</th><th>Producto</th><th>Precio mayorista</th><th>Stock</th><th>Activo</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
  <div class="pg"><button class="btn s o" id="pv">‹</button><span id="pi"></span><button class="btn s o" id="nx">›</button></div>
 </div>
 <div class="ts hide" id="ts"></div><div id="mo"></div>
@@ -65,12 +66,12 @@ async function enter(){const {data:ok}=await sb.rpc('es_admin');if(!ok){await sb
  $('#fc').innerHTML='<option value="">Todas las categorías</option>'+cats.map(c=>`<option value="${c.id}">${esc(cl[c.id])}</option>`).join('');
  show('app');load()}
 function query(){const s=$('#q').value.replace(/[,()%*]/g,' ').trim(),c=$('#fc').value,e=$('#fe').value;
- let q=sb.from('productos').select('id,codigo,nombre,precio,stock,activo,categoria_id,es_pack,pack_unidades',{count:'exact'});
+ let q=sb.from('productos').select('id,codigo,nombre,precio,stock,activo,categoria_id,es_pack,pack_unidades,imagenes',{count:'exact'});
  if(s)q=q.or(`nombre.ilike.%${s}%,codigo.ilike.%${s}%`);if(c)q=q.eq('categoria_id',c);
  if(e=='a')q=q.eq('activo',true);if(e=='i')q=q.eq('activo',false);if(e=='s')q=q.eq('stock',0);return q.order('nombre')}
 async function load(){const {data,count,error}=await query().range(page*PS,page*PS+PS-1);if(error){toast(error.message,1);return}
  rows=data;total=count;sel.clear();$('#all').checked=false;$('#tot').textContent=`(${total})`;
- $('#tb').innerHTML=rows.map(p=>`<tr data-id="${p.id}" class="${p.activo?'':'off'}"><td><input type="checkbox" class="sl" style="width:auto"></td><td>${esc(p.codigo)}</td><td class="n">${esc(p.nombre)}<div class="cat">${esc(cl[p.categoria_id]||'')}</div></td><td><input type="number" class="pr" min="0" step="0.01" value="${p.precio}"></td><td><input type="number" class="st" min="0" step="1" value="${p.stock??''}" placeholder="∞"></td><td><input type="checkbox" class="ac" style="width:auto" ${p.activo?'checked':''}></td><td style="white-space:nowrap"><button class="btn s o ed">Editar</button> <button class="btn s r dl">Borrar</button></td></tr>`).join('')||'<tr><td colspan="7">No hay productos con ese filtro.</td></tr>';
+ $('#tb').innerHTML=rows.map(p=>`<tr data-id="${p.id}" class="${p.activo?'':'off'}"><td><input type="checkbox" class="sl" style="width:auto"></td><td>${p.imagenes?.[0]?`<img class="th" src="${esc(p.imagenes[0])}" alt="">`:'<div class="th"></div>'}</td><td>${esc(p.codigo)}</td><td class="n">${esc(p.nombre)}<div class="cat">${esc(cl[p.categoria_id]||'')}</div></td><td><input type="number" class="pr" min="0" step="0.01" value="${p.precio}"></td><td><input type="number" class="st" min="0" step="1" value="${p.stock??''}" placeholder="∞"></td><td><input type="checkbox" class="ac" style="width:auto" ${p.activo?'checked':''}></td><td style="white-space:nowrap"><button class="btn s o ed">Editar</button> <button class="btn s r dl">Borrar</button></td></tr>`).join('')||'<tr><td colspan="8">No hay productos con ese filtro.</td></tr>';
  const n=Math.max(1,Math.ceil(total/PS));$('#pi').textContent=`Página ${page+1} de ${n}`;$('#pv').disabled=page==0;$('#nx').disabled=page+1>=n}
 let tm;['q'].forEach(i=>$('#'+i).oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{page=0;load()},300)});
 ['fc','fe'].forEach(i=>$('#'+i).onchange=()=>{page=0;load()});
@@ -95,14 +96,24 @@ function form(p){const n=!p;p=p||{activo:true,acepta_cupon:true,es_pack:false};c
  <label>Descripción</label><textarea name="descripcion" rows="2">${esc(p.descripcion)}</textarea>
  <div class="g3">${f('precio','Precio mayorista (ARS)','number','required min="0" step="0.01"')}${f('stock','Stock (vacío = sin control)','number','min="0" step="1"')}${f('unidad_venta','Unidad de venta')}</div>
  <div class="g3">${f('alto_cm','Alto (cm)','number','min="0" step="0.1"')}${f('ancho_cm','Ancho (cm)','number','min="0" step="0.1"')}${f('largo_cm','Largo (cm)','number','min="0" step="0.1"')}</div>
- <div class="g2">${f('pack_unidades','Unidades por pack','number','min="1" step="1"')}${f('imagen_url','URL de imagen','url')}</div>
+ <div class="g2">${f('pack_unidades','Unidades por pack','number','min="1" step="1"')}</div>
+ <label>Fotos (hasta 3, la primera es la principal)</label><div class="ph" id="ph"></div>
  <label class="ck"><input type="checkbox" name="es_pack" ${p.es_pack?'checked':''}> Es un pack</label><label class="ck"><input type="checkbox" name="acepta_cupon" ${p.acepta_cupon?'checked':''}> Acepta cupón de descuento</label><label class="ck"><input type="checkbox" name="activo" ${p.activo?'checked':''}> Activo (visible en la tienda)</label>
  <p style="text-align:right;margin-top:18px"><button type="button" class="btn o" id="cx">Cancelar</button> <button class="btn">Guardar</button></p></form></div>`;
+
+ let fotos=[...(p.imagenes||[])],gone=[],up=0;
+ const rp=()=>{$('#ph').innerHTML=[0,1,2].map(i=>fotos[i]?`<div class="sl2"><img src="${esc(fotos[i])}" alt="Foto ${i+1}"><div>${i?`<button type="button" class="btn s o" data-pm="${i}">Hacer principal</button>`:'<b>Principal</b>'} <button type="button" class="btn s r" data-pr="${i}">Quitar</button></div></div>`:i==fotos.length?`<label class="sl2 add">${up?'Subiendo…':'+ Agregar foto'}<input type="file" accept="image/jpeg,image/png,image/webp" style="display:none" ${up?'disabled':''}></label>`:'<div class="sl2"></div>').join('')};rp();
+ $('#ph').onclick=e=>{const m=e.target.dataset.pm,r=e.target.dataset.pr;if(m){const [x]=fotos.splice(+m,1);fotos.unshift(x);rp()}if(r){gone.push(fotos.splice(+r,1)[0]);rp()}};
+ $('#ph').onchange=async e=>{const file=e.target.files[0];if(!file)return;if(fotos.length>=3){toast('Máximo 3 fotos',1);return}up=1;rp();
+  try{const bm=await createImageBitmap(file),s=Math.min(1,1200/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bm,0,0,c.width,c.height);
+   const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85)),path=`${crypto.randomUUID()}.jpg`,{error}=await sb.storage.from('productos').upload(path,blob,{contentType:'image/jpeg'});
+   if(error)throw error;fotos.push(sb.storage.from('productos').getPublicUrl(path).data.publicUrl);toast('Foto subida')}catch(err){toast('No se pudo subir la foto: '+(err.message||err),1)}up=0;rp()};
  $('#cx').onclick=()=>$('#mo').innerHTML='';
- $('#pf').onsubmit=async ev=>{ev.preventDefault();const d=new FormData(ev.target),num=k=>d.get(k)===''?null:Number(d.get(k)),o={codigo:d.get('codigo').trim(),nombre:d.get('nombre').trim(),descripcion:d.get('descripcion').trim()||null,categoria_id:+d.get('categoria_id'),precio:Number(d.get('precio')),stock:num('stock')===null?null:Math.round(num('stock')),unidad_venta:d.get('unidad_venta').trim()||null,alto_cm:num('alto_cm'),ancho_cm:num('ancho_cm'),largo_cm:num('largo_cm'),es_pack:d.has('es_pack'),pack_unidades:num('pack_unidades'),imagen_url:d.get('imagen_url').trim()||null,acepta_cupon:d.has('acepta_cupon'),activo:d.has('activo')};
+ $('#pf').onsubmit=async ev=>{ev.preventDefault();if(up){toast('Esperá a que termine de subir la foto',1);return}const d=new FormData(ev.target),num=k=>d.get(k)===''?null:Number(d.get(k)),o={codigo:d.get('codigo').trim(),nombre:d.get('nombre').trim(),descripcion:d.get('descripcion').trim()||null,categoria_id:+d.get('categoria_id'),precio:Number(d.get('precio')),stock:num('stock')===null?null:Math.round(num('stock')),unidad_venta:d.get('unidad_venta').trim()||null,alto_cm:num('alto_cm'),ancho_cm:num('ancho_cm'),largo_cm:num('largo_cm'),es_pack:d.has('es_pack'),pack_unidades:num('pack_unidades'),imagenes:fotos,acepta_cupon:d.has('acepta_cupon'),activo:d.has('activo')};
   o.precio_unitario_pack=o.es_pack&&o.pack_unidades?Math.round(o.precio/o.pack_unidades*100)/100:null;
   const r=n?await sb.from('productos').insert(o):await sb.from('productos').update(o).eq('id',p.id);
   if(r.error){toast(r.error.code=='23505'?'Ya existe un producto con ese código y nombre':r.error.message,1);return}
+  const old=gone.filter(u=>u.includes('/productos/')&&!fotos.includes(u)).map(u=>decodeURIComponent(u.split('/productos/').pop()));if(old.length)sb.storage.from('productos').remove(old);
   $('#mo').innerHTML='';toast(n?'Producto creado':'Cambios guardados');load()}}
 $('#bk').onclick=async()=>{if(!sel.size){toast('Marcá los productos que querés ajustar',1);return}
  const v=prompt(`Ajustar el precio de ${sel.size} producto(s).\nPorcentaje (ej: 10 sube 10%, -5 baja 5%):`);if(v===null)return;const pc=parseFloat(v.replace(',','.'));if(isNaN(pc)||pc<=-100){toast('Porcentaje inválido',1);return}
