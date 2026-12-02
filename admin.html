@@ -46,7 +46,7 @@ tr.off td{opacity:.5}tr.sv td input{border-color:var(--ok);background:#eaf5ec}
 <div class="ts hide" id="ts"></div><div id="mo"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-const SUPABASE_URL='',SUPABASE_ANON_KEY='';   // opcional: completalos acá para no pegarlos cada vez
+const SUPABASE_URL='https://guabmmyrdilfiercxbvs.supabase.co',SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd1YWJtbXlyZGlsZmllcmN4YnZzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNjUyNjksImV4cCI6MjExMTc0MTI2OX0.m2ynfbbAAW3MHv32p4V5X-I-Kgd7bgMEFgHJ78pHKMU';   // opcional: completalos acá para no pegarlos cada vez
 const $=s=>document.querySelector(s),PS=50;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let sb,cats=[],cl={},page=0,total=0,sel=new Set(),rows=[];
