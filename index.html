@@ -72,6 +72,23 @@ ul.d{padding-left:20px}
 .chips a{border:1px solid var(--line);border-radius:20px;padding:6px 14px;font-size:14px}
 .chips a:hover{border-color:var(--brand);color:var(--brand)}
 .more{text-align:center;margin:32px 0}
+nav>div.mg{position:static}
+.mega{display:none;position:absolute;top:100%;left:24px;right:24px;background:var(--bg);border:1px solid var(--line);box-shadow:0 12px 32px rgba(0,0,0,.12);border-radius:0 0 8px 8px;height:min(70vh,520px);z-index:25}
+.mega.on{display:block}
+.mc{list-style:none;margin:0;padding:8px 0;width:340px;height:100%;overflow:auto;border-right:1px solid var(--line)}
+.mi .mt{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;padding:10px 20px;font-size:14px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink)}
+.mega a.mt{font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:10px 20px}
+.mi.on>.mt{background:var(--soft);color:var(--brand-d)}
+.ms{display:none;position:absolute;left:340px;top:0;right:0;bottom:0;overflow:auto;padding:12px 24px;columns:2 240px;column-gap:24px}
+.mi.on>.ms{display:block}
+.mega .ms a{display:block;padding:7px 8px;text-transform:none;letter-spacing:0;font-weight:400;font-size:15px;break-inside:avoid}
+.mega .ms a.s2{padding-left:24px;font-size:14px;opacity:.85}
+.mega .ms a:hover{color:var(--brand)}
+@media(max-width:900px){
+.mega{position:static;height:auto;max-height:60vh;overflow:auto;box-shadow:none;border:0;border-top:1px solid var(--line);border-radius:0}
+.mc{width:auto;height:auto;border:0}
+.ms{position:static;columns:1;padding:4px 12px 12px 20px}
+}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:none}.ov.on{display:block}
 .dr{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:var(--bg);z-index:60;transform:translateX(100%);transition:transform .3s;padding:20px;overflow:auto;padding-top:calc(20px + env(safe-area-inset-top,0px))}
 .dr.on{transform:none}
@@ -183,7 +200,9 @@ async function loadCart(){if(!cart.length)return;
 
 /* ===== Vistas ===== */
 function card(p){const o=p.stock===0;return `<article class="card"><a class="im" href="#producto-${p.id}"><img src="${esc(im(p))}" alt="${esc(p.n)}" loading="lazy" onerror="this.onerror=null;this.src=PH"></a>${o?'':`<button class="add" data-add="${p.id}" aria-label="Agregar ${esc(p.n)} al carrito">${ic.bag}</button>`}<h3><a href="#producto-${p.id}">${esc(p.n)}</a></h3><div class="pr">${M(p.p)}</div><small>${esc(unitTxt(p))}</small>${o?'<small style="color:#b3402f"><b>Sin stock</b></small>':''}</article>`}
-function navHTML(){return `<div><a href="#tienda-todo">Todo</a></div>`+tops().map(c=>{const k=kids(c.id);return k.length?`<div><button class="nb" aria-haspopup="true">${esc(c.nombre)} ▾</button><div class="sub"><a href="#tienda-${c.id}">Ver todo en ${esc(c.nombre)}</a>${k.map(x=>`<a href="#tienda-${x.id}">${esc(x.nombre)}</a>`).join('')}</div></div>`:`<div><a href="#tienda-${c.id}">${esc(c.nombre)}</a></div>`}).join('')+`<div><a href="#contacto">Contacto</a></div>`}
+function navHTML(){const sub=c=>kids(c.id).map(x=>`<a href="#tienda-${x.id}">${esc(x.nombre)}</a>`+kids(x.id).map(y=>`<a class="s2" href="#tienda-${y.id}">${esc(y.nombre)}</a>`).join('')).join('');
+ return `<div><a href="#tienda-todo">Todo</a></div><div class="mg"><button class="nb" id="mgb" aria-expanded="false" aria-controls="mega">Categorías ▾</button><div class="mega" id="mega"><ul class="mc">${tops().map((c,i)=>`<li class="mi${i?'':' on'}">${kids(c.id).length?`<button class="mt" data-mi>${esc(c.nombre)}<span aria-hidden="true">›</span></button><div class="ms"><a href="#tienda-${c.id}"><b>Ver todo en ${esc(c.nombre)}</b></a>${sub(c)}</div>`:`<a class="mt" href="#tienda-${c.id}">${esc(c.nombre)}</a>`}</li>`).join('')}</ul></div></div><div><a href="#contacto">Contacto</a></div>`}
+function closeMega(){const m=$('#mega');if(m){m.classList.remove('on');$('#mgb').setAttribute('aria-expanded','false')}}
 async function latest(){const {data,error}=await base().order('id',{ascending:false}).range(0,7);if(error)throw error;return store(data)}
 async function tileData(){return Promise.all(tops().slice(0,6).map(async c=>{try{const {data}=await sb.from('productos').select('imagenes').eq('activo',true).in('categoria_id',ids(c.id)).limit(12);const f=(data||[]).map(r=>r.imagenes&&r.imagenes[0]).find(Boolean);return {c,img:f||PH}}catch(e){return {c,img:PH}}}))}
 async function home(){const [l,t]=await Promise.all([latest(),tileData()]);
@@ -233,7 +252,7 @@ async function route(){const tk=++RT;let h;try{h=decodeURIComponent((location.ha
  const isHome=!['tienda','buscar','producto','checkout','contacto'].includes(a);
  $('#app').innerHTML=(isHome?carHTML0():'')+v;
  if(a=='contacto'){$('#contacto').scrollIntoView();return}
- clearInterval(tm);if($('#c0'))initCar();window.scrollTo(0,0);$('#nav').classList.remove('on')}
+ clearInterval(tm);if($('#c0'))initCar();window.scrollTo(0,0);$('#nav').classList.remove('on');closeMega()}
 
 /* ===== Interacción ===== */
 function toast(t){const e=$('#ts');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',2200)}
@@ -248,6 +267,10 @@ function openP(w){$('#ov').classList.add('on');$('#'+w).classList.add('on')}
 function closeAll(){$('#ov').classList.remove('on');$('#dr').classList.remove('on');$('#md').classList.remove('on')}
 document.addEventListener('click',e=>{
  const th=e.target.closest('[data-img]');if(th){$('#pimg').src=th.dataset.img;$$('.thumbs img').forEach(x=>x.classList.toggle('on',x==th));return}
+ if(!e.target.closest('.mg'))closeMega();
+ const mb=e.target.closest('#mgb');if(mb){const m=$('#mega'),o=m.classList.toggle('on');mb.setAttribute('aria-expanded',o);return}
+ const mi=e.target.closest('[data-mi]');if(mi){const li=mi.parentElement,mob=matchMedia('(max-width:900px)').matches,was=li.classList.contains('on');$$('.mi').forEach(x=>x.classList.remove('on'));if(!(mob&&was))li.classList.add('on');return}
+ if(e.target.closest('.mega a'))closeMega();
  const t=e.target.closest('button,a,[data-close]');if(!t)return;const D=t.dataset;
  if(D.add){e.preventDefault();add(D.add)}
  else if(D.addq){add(D.addq,+$('#pq').textContent)}
@@ -261,7 +284,8 @@ document.addEventListener('click',e=>{
  if(t.id=='cb'){$('#dr').innerHTML=cartHTML();openP('dr')}
  if(t.id=='bg'){$('#nav').classList.toggle('on')}
  if(t.id=='ov'||'close' in D){closeAll()}});
-document.addEventListener('keydown',e=>{if(e.key=='Escape')closeAll()});
+document.addEventListener('keydown',e=>{if(e.key=='Escape'){closeAll();closeMega()}});
+document.addEventListener('mouseover',e=>{const li=e.target.closest('.mi');if(!li||matchMedia('(max-width:900px)').matches)return;$$('.mi').forEach(x=>x.classList.toggle('on',x==li))});
 document.addEventListener('change',e=>{if(e.target.id=='wh'){opts.wh=e.target.checked;$('#app').innerHTML=checkout(window._step||1)}});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
  if(f.id=='sf'){const q=$('#q').value.trim(),nh=q?'#buscar-'+encodeURIComponent(q):'#tienda-todo';if(location.hash==nh)route();else location.hash=nh}
