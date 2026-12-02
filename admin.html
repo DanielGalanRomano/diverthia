@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Diverthia · Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--b:#867c59;--bd:#6b6247;--ink:#4a4a4a;--soft:#f3f1ea;--line:#e3dfd2;--red:#b3402f;--ok:#3d7a4a;color-scheme:light}
+*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--ink);font:15px/1.45 Lato,system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+.hide{display:none!important}
+.login{max-width:380px;margin:12vh auto;padding:24px}.login h1{font-weight:900;margin:0 0 16px}
+input,select,textarea{width:100%;border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:10px 12px}
+label{display:block;font-size:13px;font-weight:700;margin:10px 0 4px}
+.btn{border:2px solid var(--b);background:var(--b);color:#fff;border-radius:8px;padding:9px 16px;font-weight:700;cursor:pointer}
+.btn.o{background:#fff;color:var(--b)}.btn.r{border-color:var(--red);background:#fff;color:var(--red)}.btn.s{padding:5px 10px;font-size:13px}
+header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:5;flex-wrap:wrap}
+header h2{margin:0;font-weight:900;flex:1;color:var(--bd)}
+.bar{display:flex;gap:10px;padding:14px 20px;flex-wrap:wrap;align-items:center}.bar input{flex:2;min-width:180px}.bar select{flex:1;min-width:150px}
+.tw{overflow-x:auto;padding:0 20px}
+table{border-collapse:collapse;width:100%;min-width:880px}
+th{text-align:left;font-size:13px;color:var(--bd);border-bottom:2px solid var(--b);padding:8px 6px}
+td{border-bottom:1px solid var(--line);padding:6px;vertical-align:middle}
+td input[type=number]{width:110px;padding:6px 8px;text-align:right}td input.st{width:80px}
+td.n{max-width:360px}.cat{font-size:12px;opacity:.75}
+tr.off td{opacity:.5}tr.sv td input{border-color:var(--ok);background:#eaf5ec}
+.pg{display:flex;gap:10px;align-items:center;justify-content:center;padding:16px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20;display:flex;align-items:center;justify-content:center;padding:12px}
+.md{background:#fff;border-radius:10px;width:min(720px,100%);max-height:100%;overflow:auto;padding:22px}
+.md h3{margin:0 0 6px;font-weight:900}.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:0 14px}
+.ck{display:flex;align-items:center;gap:8px;margin-top:10px}.ck input{width:auto}
+.ts{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#333;color:#fff;padding:10px 18px;border-radius:8px;z-index:50}
+.ts.e{background:var(--red)}
+@media(max-width:700px){.g2,.g3{grid-template-columns:1fr}}
+</style></head><body>
+<section class="login hide" id="cfg"><h1>Conectar Supabase</h1><p>Pegá los datos de tu proyecto (Project Settings → API). Usá la clave <b>anon</b>, nunca la service_role.</p>
+<label>Project URL</label><input id="cu" placeholder="https://xxxx.supabase.co"><label>anon public key</label><input id="ck" placeholder="eyJ...">
+<p><button class="btn" id="cs">Guardar</button></p></section>
+<section class="login hide" id="lg"><h1>Diverthia · Admin</h1><form id="lf"><label>Mail</label><input id="em" type="email" required autocomplete="username"><label>Clave</label><input id="pw" type="password" required autocomplete="current-password"><p><button class="btn" style="width:100%">Ingresar</button></p><p id="le" style="color:var(--red)"></p></form></section>
+<div id="app" class="hide">
+ <header><h2>Productos <small id="tot" style="font-weight:400;color:var(--ink)"></small></h2><button class="btn s o" id="bk">Ajustar precios %</button><button class="btn s" id="na">+ Nuevo producto</button><button class="btn s o" id="out">Salir</button></header>
+ <div class="bar"><input id="q" type="search" placeholder="Buscar por nombre o código"><select id="fc"></select><select id="fe"><option value="">Todos</option><option value="a">Activos</option><option value="i">Inactivos</option><option value="s">Sin stock (0)</option></select></div>
+ <div class="tw"><table><thead><tr><th><input type="checkbox" id="all" aria-label="Seleccionar página" style="width:auto"></th><th>Código</th><th>Producto</th><th>Precio mayorista</th><th>Stock</th><th>Activo</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+ <div class="pg"><button class="btn s o" id="pv">‹</button><span id="pi"></span><button class="btn s o" id="nx">›</button></div>
+</div>
+<div class="ts hide" id="ts"></div><div id="mo"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const SUPABASE_URL='',SUPABASE_ANON_KEY='';   // opcional: completalos acá para no pegarlos cada vez
+const $=s=>document.querySelector(s),PS=50;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let sb,cats=[],cl={},page=0,total=0,sel=new Set(),rows=[];
+const ls=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage.setItem(k,v)}catch(e){return null}};
+function toast(t,e){const x=$('#ts');x.textContent=t;x.className='ts'+(e?' e':'');clearTimeout(x._t);x._t=setTimeout(()=>x.classList.add('hide'),2600)}
+const show=id=>['cfg','lg','app'].forEach(k=>$('#'+k).classList.toggle('hide',k!=id));
+function boot(){const u=SUPABASE_URL||ls('sbu'),k=SUPABASE_ANON_KEY||ls('sbk');if(!u||!k){show('cfg');return}
+ sb=supabase.createClient(u,k);sb.auth.getSession().then(({data})=>data.session?enter():show('lg'))}
+$('#cs').onclick=()=>{ls('sbu',$('#cu').value.trim());ls('sbk',$('#ck').value.trim());boot()};
+$('#lf').onsubmit=async e=>{e.preventDefault();$('#le').textContent='';const {error}=await sb.auth.signInWithPassword({email:$('#em').value,password:$('#pw').value});if(error)$('#le').textContent='Mail o clave incorrectos.';else enter()};
+$('#out').onclick=async()=>{await sb.auth.signOut();show('lg')};
+async function enter(){const {data:ok}=await sb.rpc('es_admin');if(!ok){await sb.auth.signOut();show('lg');$('#le').textContent='Esta cuenta no tiene permiso de administrador.';return}
+ const r=await sb.from('categorias').select('id,nombre,padre_id').order('nombre').limit(500);cats=r.data||[];
+ const by=Object.fromEntries(cats.map(c=>[c.id,c]));cats.forEach(c=>cl[c.id]=(c.padre_id?by[c.padre_id].nombre+' › ':'')+c.nombre);
+ cats.sort((a,b)=>cl[a.id].localeCompare(cl[b.id]));
+ $('#fc').innerHTML='<option value="">Todas las categorías</option>'+cats.map(c=>`<option value="${c.id}">${esc(cl[c.id])}</option>`).join('');
+ show('app');load()}
+function query(){const s=$('#q').value.replace(/[,()%*]/g,' ').trim(),c=$('#fc').value,e=$('#fe').value;
+ let q=sb.from('productos').select('id,codigo,nombre,precio,stock,activo,categoria_id,es_pack,pack_unidades',{count:'exact'});
+ if(s)q=q.or(`nombre.ilike.%${s}%,codigo.ilike.%${s}%`);if(c)q=q.eq('categoria_id',c);
+ if(e=='a')q=q.eq('activo',true);if(e=='i')q=q.eq('activo',false);if(e=='s')q=q.eq('stock',0);return q.order('nombre')}
+async function load(){const {data,count,error}=await query().range(page*PS,page*PS+PS-1);if(error){toast(error.message,1);return}
+ rows=data;total=count;sel.clear();$('#all').checked=false;$('#tot').textContent=`(${total})`;
+ $('#tb').innerHTML=rows.map(p=>`<tr data-id="${p.id}" class="${p.activo?'':'off'}"><td><input type="checkbox" class="sl" style="width:auto"></td><td>${esc(p.codigo)}</td><td class="n">${esc(p.nombre)}<div class="cat">${esc(cl[p.categoria_id]||'')}</div></td><td><input type="number" class="pr" min="0" step="0.01" value="${p.precio}"></td><td><input type="number" class="st" min="0" step="1" value="${p.stock??''}" placeholder="∞"></td><td><input type="checkbox" class="ac" style="width:auto" ${p.activo?'checked':''}></td><td style="white-space:nowrap"><button class="btn s o ed">Editar</button> <button class="btn s r dl">Borrar</button></td></tr>`).join('')||'<tr><td colspan="7">No hay productos con ese filtro.</td></tr>';
+ const n=Math.max(1,Math.ceil(total/PS));$('#pi').textContent=`Página ${page+1} de ${n}`;$('#pv').disabled=page==0;$('#nx').disabled=page+1>=n}
+let tm;['q'].forEach(i=>$('#'+i).oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{page=0;load()},300)});
+['fc','fe'].forEach(i=>$('#'+i).onchange=()=>{page=0;load()});
+$('#pv').onclick=()=>{page--;load()};$('#nx').onclick=()=>{page++;load()};
+$('#all').onchange=e=>document.querySelectorAll('.sl').forEach(c=>{c.checked=e.target.checked;c.dispatchEvent(new Event('change',{bubbles:true}))});
+async function patch(id,o,tr){const {error}=await sb.from('productos').update(o).eq('id',id);if(error){toast(error.message,1);return false}
+ if(tr){tr.classList.add('sv');setTimeout(()=>tr.classList.remove('sv'),900)}return true}
+document.addEventListener('change',async e=>{const t=e.target,tr=t.closest('tr[data-id]');if(!tr)return;const id=+tr.dataset.id;
+ if(t.classList.contains('sl')){t.checked?sel.add(id):sel.delete(id)}
+ else if(t.classList.contains('pr')){const v=parseFloat(t.value);if(isNaN(v)||v<0){toast('Precio inválido',1);return}const p=rows.find(r=>r.id==id),o={precio:v};if(p.es_pack&&p.pack_unidades)o.precio_unitario_pack=Math.round(v/p.pack_unidades*100)/100;if(await patch(id,o,tr)){p.precio=v;toast('Precio guardado')}}
+ else if(t.classList.contains('st')){const v=t.value===''?null:parseInt(t.value);if(v!==null&&(isNaN(v)||v<0)){toast('Stock inválido',1);return}if(await patch(id,{stock:v},tr))toast('Stock guardado')}
+ else if(t.classList.contains('ac')){if(await patch(id,{activo:t.checked},tr)){tr.classList.toggle('off',!t.checked);toast(t.checked?'Producto activado':'Producto oculto de la tienda')}}});
+document.addEventListener('click',async e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;const id=+tr.dataset.id;
+ if(e.target.classList.contains('ed')){const {data}=await sb.from('productos').select('*').eq('id',id).single();form(data)}
+ if(e.target.classList.contains('dl')){const p=rows.find(r=>r.id==id);if(!confirm(`¿Borrar "${p.nombre}" para siempre?\n\nSi solo querés sacarlo de la tienda, desmarcá "Activo".`))return;
+  const {error}=await sb.from('productos').delete().eq('id',id);if(error)toast(error.message,1);else{toast('Producto borrado');load()}}});
+$('#na').onclick=()=>form(null);
+function form(p){const n=!p;p=p||{activo:true,acepta_cupon:true,es_pack:false};const f=(k,l,t='text',x='')=>`<div><label>${l}</label><input name="${k}" type="${t}" ${x} value="${esc(p[k])}"></div>`;
+ $('#mo').innerHTML=`<div class="ov"><form class="md" id="pf"><h3>${n?'Nuevo producto':'Editar producto'}</h3>
+ <div class="g2">${f('codigo','Código','text','required')}${f('nombre','Nombre','text','required')}</div>
+ <label>Categoría</label><select name="categoria_id" required><option value="">Elegí una…</option>${cats.map(c=>`<option value="${c.id}" ${c.id==p.categoria_id?'selected':''}>${esc(cl[c.id])}</option>`).join('')}</select>
+ <label>Descripción</label><textarea name="descripcion" rows="2">${esc(p.descripcion)}</textarea>
+ <div class="g3">${f('precio','Precio mayorista (ARS)','number','required min="0" step="0.01"')}${f('stock','Stock (vacío = sin control)','number','min="0" step="1"')}${f('unidad_venta','Unidad de venta')}</div>
+ <div class="g3">${f('alto_cm','Alto (cm)','number','min="0" step="0.1"')}${f('ancho_cm','Ancho (cm)','number','min="0" step="0.1"')}${f('largo_cm','Largo (cm)','number','min="0" step="0.1"')}</div>
+ <div class="g2">${f('pack_unidades','Unidades por pack','number','min="1" step="1"')}${f('imagen_url','URL de imagen','url')}</div>
+ <label class="ck"><input type="checkbox" name="es_pack" ${p.es_pack?'checked':''}> Es un pack</label><label class="ck"><input type="checkbox" name="acepta_cupon" ${p.acepta_cupon?'checked':''}> Acepta cupón de descuento</label><label class="ck"><input type="checkbox" name="activo" ${p.activo?'checked':''}> Activo (visible en la tienda)</label>
+ <p style="text-align:right;margin-top:18px"><button type="button" class="btn o" id="cx">Cancelar</button> <button class="btn">Guardar</button></p></form></div>`;
+ $('#cx').onclick=()=>$('#mo').innerHTML='';
+ $('#pf').onsubmit=async ev=>{ev.preventDefault();const d=new FormData(ev.target),num=k=>d.get(k)===''?null:Number(d.get(k)),o={codigo:d.get('codigo').trim(),nombre:d.get('nombre').trim(),descripcion:d.get('descripcion').trim()||null,categoria_id:+d.get('categoria_id'),precio:Number(d.get('precio')),stock:num('stock')===null?null:Math.round(num('stock')),unidad_venta:d.get('unidad_venta').trim()||null,alto_cm:num('alto_cm'),ancho_cm:num('ancho_cm'),largo_cm:num('largo_cm'),es_pack:d.has('es_pack'),pack_unidades:num('pack_unidades'),imagen_url:d.get('imagen_url').trim()||null,acepta_cupon:d.has('acepta_cupon'),activo:d.has('activo')};
+  o.precio_unitario_pack=o.es_pack&&o.pack_unidades?Math.round(o.precio/o.pack_unidades*100)/100:null;
+  const r=n?await sb.from('productos').insert(o):await sb.from('productos').update(o).eq('id',p.id);
+  if(r.error){toast(r.error.code=='23505'?'Ya existe un producto con ese código y nombre':r.error.message,1);return}
+  $('#mo').innerHTML='';toast(n?'Producto creado':'Cambios guardados');load()}}
+$('#bk').onclick=async()=>{if(!sel.size){toast('Marcá los productos que querés ajustar',1);return}
+ const v=prompt(`Ajustar el precio de ${sel.size} producto(s).\nPorcentaje (ej: 10 sube 10%, -5 baja 5%):`);if(v===null)return;const pc=parseFloat(v.replace(',','.'));if(isNaN(pc)||pc<=-100){toast('Porcentaje inválido',1);return}
+ const ids=[...sel],{data}=await sb.from('productos').select('id,precio,es_pack,pack_unidades').in('id',ids);let ok=0;
+ for(let i=0;i<data.length;i+=10)await Promise.all(data.slice(i,i+10).map(async p=>{const np=Math.round(p.precio*(1+pc/100)*100)/100,o={precio:np};if(p.es_pack&&p.pack_unidades)o.precio_unitario_pack=Math.round(np/p.pack_unidades*100)/100;const {error}=await sb.from('productos').update(o).eq('id',p.id);if(!error)ok++}));
+ toast(`${ok} precios actualizados`);load()};
+boot();
+</script></body></html>
